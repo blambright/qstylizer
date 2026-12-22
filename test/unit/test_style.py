@@ -339,3 +339,39 @@ def test_style_child_rule_class(mocker, style_class, css, name, expected):
     import qstylizer.style
     assert qstylizer.style.rule_class(name).__name__ == expected
 
+
+@pytest.mark.parametrize(
+    "raw_name, expected_name",
+    [
+        ("QCheckBox, QComboBox", "QCheckBox,QComboBox"),
+        (
+            "QTableView QLineEdit, QComboBox QAbstractItemView",
+            "QTableView QLineEdit,QComboBox QAbstractItemView",
+        ),
+        (
+            "QTableView QTableCornerButton::section,\nQTableView\nQLineEdit",
+            "QTableView QTableCornerButton::section,QTableView QLineEdit",
+        ),
+        (
+            "QTableView   QLineEdit,\tQComboBox\r\nQAbstractItemView",
+            "QTableView QLineEdit,QComboBox QAbstractItemView",
+        ),
+        ("QTableView QLineEdit,", "QTableView QLineEdit,"),
+        (", QTableView QLineEdit", ",QTableView QLineEdit"),
+        (" , QWidget , ", ",QWidget,"),
+        ("QWidget, , QFrame", "QWidget,,QFrame"),
+    ],
+    ids=[
+        "with-simple-rules",
+        "with-descendant-rules",
+        "with-multiline-descendant-rules",
+        "with-multispace-tab-crlf-descendant-rules",
+        "with-trailing-comma",
+        "with-leading-comma",
+        "with-surrounding-commas",
+        "with-repeated-comma",
+    ]
+)
+def test_style_rule_list_name(css, raw_name, expected_name):
+    rule_list = qstylizer.style.StyleRuleList(name=raw_name, parent=css)
+    assert rule_list.name == expected_name

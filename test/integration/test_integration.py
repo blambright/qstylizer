@@ -432,3 +432,147 @@ def test_update_nested():
     )[1:]
 
     assert qss1.QWidget.color.value == "yellow"
+
+
+def test_style_list_descendant_selectors(css):
+    css[
+        "QTableView QTableCornerButton::section, QComboBox QAbstractItemView"
+    ].padding = "0px"
+    css["QTableView   QLineEdit,\tQHeaderView\r\nQFrame"].margin = "1px"
+    assert css.toString() == textwrap.dedent(
+        """
+        QTableView QTableCornerButton::section {
+            padding: 0px;
+        }
+        QComboBox QAbstractItemView {
+            padding: 0px;
+        }
+        QTableView QLineEdit {
+            margin: 1px;
+        }
+        QHeaderView QFrame {
+            margin: 1px;
+        }
+        """
+    )[1:]
+
+
+@pytest.mark.parametrize(
+    "selector, prop, val, expected",
+    [
+        (
+            "QTableView QLineEdit,",
+            "padding",
+            "0px",
+            "QTableView QLineEdit {\n    padding: 0px;\n}\n",
+        ),
+        (
+            ", QTableView QLineEdit",
+            "padding",
+            "0px",
+            "QTableView QLineEdit {\n    padding: 0px;\n}\n",
+        ),
+        (
+            " , QWidget , ",
+            "color",
+            "red",
+            "QWidget {\n    color: red;\n}\n",
+        ),
+        (
+            "QWidget, , QFrame",
+            "color",
+            "red",
+            "QWidget {\n    color: red;\n}\nQFrame {\n    color: red;\n}\n",
+        ),
+    ],
+    ids=[
+        "trailing-comma",
+        "leading-comma",
+        "surrounding-commas",
+        "repeated-comma",
+    ],
+)
+def test_style_list_empty_comma_segments(css, selector, prop, val, expected):
+    css[selector][prop] = val
+    assert css.toString() == expected
+
+
+def test_parse_descendant_selectors():
+    import qstylizer.parser
+
+    stylesheet = """
+    QTableView QTableCornerButton::section,
+    QComboBox QAbstractItemView,
+    QTableView QLineEdit {
+        padding: 0px;
+    }
+    QTableView
+    QHeaderView::section {
+        color: red;
+    }
+    QTableView   QPushButton,\tQDialog\r\nQLabel {
+        margin: 2px;
+    }
+    """
+    qss = qstylizer.parser.parse(stylesheet)
+    assert qss.toString() == textwrap.dedent(
+        """
+        QTableView QTableCornerButton::section {
+            padding: 0px;
+        }
+        QComboBox QAbstractItemView {
+            padding: 0px;
+        }
+        QTableView QLineEdit {
+            padding: 0px;
+        }
+        QTableView QHeaderView::section {
+            color: red;
+        }
+        QTableView QPushButton {
+            margin: 2px;
+        }
+        QDialog QLabel {
+            margin: 2px;
+        }
+        """
+    )[1:]
+
+
+@pytest.mark.parametrize(
+    "stylesheet, expected",
+    [
+        (
+            "QTableView QLineEdit, { padding: 0px; }",
+            "QTableView QLineEdit {\n    padding: 0px;\n}\n",
+        ),
+        (
+            ", QTableView QLineEdit { padding: 0px; }",
+            "QTableView QLineEdit {\n    padding: 0px;\n}\n",
+        ),
+        (
+            "QWidget, { color: red; }",
+            "QWidget {\n    color: red;\n}\n",
+        ),
+        (
+            " , QWidget , { color: red; }",
+            "QWidget {\n    color: red;\n}\n",
+        ),
+        (
+            "QWidget, , QFrame { color: red; }",
+            "QWidget {\n    color: red;\n}\nQFrame {\n    color: red;\n}\n",
+        ),
+    ],
+    ids=[
+        "trailing-comma-descendant",
+        "leading-comma-descendant",
+        "trailing-comma-single",
+        "surrounding-commas-single",
+        "repeated-comma",
+    ],
+)
+def test_parse_empty_comma_segments(stylesheet, expected):
+    import qstylizer.parser
+
+    qss = qstylizer.parser.parse(stylesheet)
+    assert qss.toString() == expected
