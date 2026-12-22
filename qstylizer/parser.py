@@ -1,5 +1,6 @@
 # coding: utf-8
 
+import re
 import tinycss2
 
 import qstylizer.style
@@ -18,7 +19,7 @@ def parse(stylesheet):
     for node in parsed_stylesheet:
         if node.type == "error":
             raise ValueError("Cannot parse Stylesheet: " + node.message)
-        selector = tinycss2.serialize(node.prelude).strip()
+        selector = re.sub(r"\s+", " ", tinycss2.serialize(node.prelude)).strip()
         declaration_list = tinycss2.parse_declaration_list(
             node.content, skip_comments=True, skip_whitespace=True
         )

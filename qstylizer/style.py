@@ -633,8 +633,8 @@ class StyleRuleList(StyleRule):
 
     @staticmethod
     def _sanitize_key(key):
-        """Strip the key of newlines only."""
-        return str(key).replace("\n", "")
+        """Normalize whitespace in the key while preserving rule separators."""
+        return re.sub(r"\s+", " ", str(key)).strip()
 
     def _create_child_rules_in_parent(self, name, val):
         """Find or create value in parent StyleRule
@@ -648,9 +648,10 @@ class StyleRuleList(StyleRule):
         """
         rule_names = self.name.split(",")
         for rule_name in rule_names:
-            self._parent.find_or_create_child_rule(rule_name).__setattr__(
-                name, val
-            )
+            if rule_name:
+                self._parent.find_or_create_child_rule(rule_name).__setattr__(
+                    name, val
+                )
         return None
 
     @property
@@ -679,8 +680,10 @@ class StyleRuleList(StyleRule):
 
     @property
     def name(self):
-        """Return the name with no spaces."""
-        return self._name.replace(" ", "")
+        """Return the comma-separated rule names without surrounding spaces."""
+        return ",".join(
+            rule_name.strip() for rule_name in self._name.split(",")
+        )
 
 
 class SubControlRule(StyleRule, qstylizer.descriptor.pseudostate.PseudoStateParent):
