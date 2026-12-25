@@ -434,6 +434,20 @@ def test_update_nested():
     assert qss1.QWidget.color.value == "yellow"
 
 
+@pytest.mark.parametrize(
+    "selector",
+    [
+        "QWidget QWidget QWidget",
+        "QDialog QFrame QFrame",
+    ],
+)
+def test_parse_repeated_descendants(selector):
+    import qstylizer.parser
+
+    qss = qstylizer.parser.parse(selector + " { color: red; }")
+    assert qss.toString() == selector + " {\n    color: red;\n}\n"
+
+
 def test_style_list_descendant_selectors(css):
     css[
         "QTableView QTableCornerButton::section, QComboBox QAbstractItemView"
