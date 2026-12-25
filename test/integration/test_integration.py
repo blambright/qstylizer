@@ -497,6 +497,49 @@ def test_style_list_empty_comma_segments(css, selector, prop, val, expected):
     assert css.toString() == expected
 
 
+def test_update_nested_overwrite():
+    import qstylizer.parser
+
+    css = qstylizer.parser.parse("QWidget:hover { color: red; margin: 1px; }")
+    other = qstylizer.parser.parse("QWidget:hover { color: blue; }")
+
+    css.update(other)
+
+    assert css.toString() == (
+        "QWidget:hover {\n    color: blue;\n    margin: 1px;\n}\n"
+    )
+
+
+def test_update_global_properties():
+    import qstylizer.style
+
+    css = qstylizer.style.StyleSheet()
+    css.color.setValue("red")
+    other = qstylizer.style.StyleSheet()
+    other.color.setValue("blue")
+    other.margin.setValue("1px")
+
+    css.update(other)
+
+    assert css.toString() == "color: blue;\nmargin: 1px;\n"
+
+
+def test_update_rule():
+    import qstylizer.parser
+
+    css = qstylizer.parser.parse("QWidget { color: red; }")
+    other = qstylizer.parser.parse(
+        "QLabel { margin: 1px; } QLabel:hover { color: blue; }"
+    )
+
+    css.QWidget.update(other.QLabel)
+
+    assert css.toString() == (
+        "QWidget {\n    color: red;\n    margin: 1px;\n}\n"
+        "QWidget:hover {\n    color: blue;\n}\n"
+    )
+
+
 def test_parse_descendant_selectors():
     import qstylizer.parser
 
