@@ -232,6 +232,59 @@ class StyleRule(
         if self._parent is not None:
             self._parent._add_child_rule(rule)
 
+    def _remove_child_rule(self, rule):
+        """Remove a rule and its sub-rules from the _child_rules dictionaries.
+
+        :param rule: A StyleRule object.
+
+        """
+        removed = {id(child) for child in rule._child_rules.values()}
+        removed.add(id(rule))
+        node = self
+        while node is not None:
+            for selector, child in list(node._child_rules.items()):
+                if id(child) in removed:
+                    del node._child_rules[selector]
+            node = node._parent
+
+    def __delitem__(self, key):
+        """Delete a rule from the dictionary and from the output.
+
+        :param key: The dictionary key
+
+        """
+        rule = self.get(key)
+        super(StyleRule, self).__delitem__(key)
+        self._remove_child_rule(rule)
+
+    def pop(self, key, *args, **kwargs):
+        """Remove a rule from the dictionary and the output and return it.
+
+        :param key: The dictionary key
+
+        """
+        if key not in self:
+            return super(StyleRule, self).pop(key, *args, **kwargs)
+        rule = self.get(key)
+        del self[key]
+        return rule
+
+    def popitem(self, last=True):
+        """Remove the last or the first rule and return its key and the rule.
+
+        :param last: Remove the last rule if True, otherwise the first
+
+        """
+        key, rule = super(StyleRule, self).popitem(last=last)
+        self._remove_child_rule(rule)
+        return key, rule
+
+    def clear(self):
+        """Remove all rules from the dictionary and from the output."""
+        for rule in dict.values(self):
+            self._remove_child_rule(rule)
+        super(StyleRule, self).clear()
+
     @property
     def selector(self):
         """Get the selector.
