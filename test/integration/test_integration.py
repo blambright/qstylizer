@@ -576,3 +576,27 @@ def test_parse_empty_comma_segments(stylesheet, expected):
 
     qss = qstylizer.parser.parse(stylesheet)
     assert qss.toString() == expected
+
+
+@pytest.mark.parametrize(
+    "selector",
+    [
+        "#my_name",
+        "#my-name:hover",
+        "QFrame#my_name",
+        "QDialog #is_not_ok",
+        "#main-window QPushButton",
+        'QWidget[accessibleName="a b"]',
+        'QWidget[accessibleName="a-b"]',
+        '*[cssClass="x.y"]',
+        'QPushButton[text="#1"]:hover',
+        'QLabel[text="a]b"]',
+        'QDialog *[cssClass="a-b"]',
+        "QPushButton[flat]",
+    ],
+)
+def test_parse_keeps_object_names_and_properties(selector):
+    import qstylizer.parser
+
+    qss = qstylizer.parser.parse(selector + " { color: red; }")
+    assert qss.toString() == selector + " {\n    color: red;\n}\n"
