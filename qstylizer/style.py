@@ -349,16 +349,20 @@ class StyleRule(
                 self.__getattribute__(key).setValue(value)
 
     def update(self, *args, **kwargs):
+        """Merge the properties and the sub-rules of another style rule.
+
+        Values of the given rule replace the values in this rule.
+
+        """
         if isinstance(args[0], StyleRule):
-            for key, child_rule in args[0]._child_rules.items():
-                rule = self.find_or_create_child_rule(key)
-
-                for k, v in child_rule.items():
-                    if isinstance(v, StyleRule):
-                        v = copy.deepcopy(v)
-                        v._parent = rule
-
-                        rule[k] = v
+            for key, other_rule in args[0].items():
+                rule = self.find_child_rule(key)
+                if rule is None:
+                    rule = type(other_rule)(name=other_rule._name, parent=self)
+                    self.set_child_rule(key, rule)
+                if other_rule.value is not None:
+                    rule.setValue(other_rule.value)
+                rule.update(other_rule)
 
     def setValues(self, *args, **kwargs):
         """Set property values in the style rule.
