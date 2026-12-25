@@ -194,7 +194,7 @@ class StyleRule(
         rule = self.find_child_rule(curr_name)
         if rule is None:
             rule = self.create_child_rule(curr_name)
-        if remaining and remaining != curr_name:
+        if len(selector) > len(curr_name):
             return rule.find_or_create_child_rule(remaining)
         return rule
 
