@@ -65,7 +65,9 @@ class StyleRule(
         }
 
     """
-    _split_regex = r"""\*|\[[A-Za-z0-9='"_:]+\]|\W*\w*"""
+    _split_regex = (
+        r"""\*|\[(?:"[^"]*"|'[^']*'|[^\]"'])+\]|[^\w\[]+(?=\[)|\W*\w*"""
+    )
 
     @classmethod
     def split_selector(cls, selector):
@@ -80,8 +82,12 @@ class StyleRule(
         :param name: String name
 
         """
-        selector = selector.replace("-", "_")
-        return re.findall(cls._split_regex, selector)[:-1]
+        normalized = selector.replace("-", "_")
+        return [
+            selector[match.start():match.end()]
+            if re.search(r"[#\[]", match.group()) else match.group()
+            for match in re.finditer(cls._split_regex, normalized)
+        ][:-1]
 
     def __init__(self, name=None, value=None, parent=None):
         """Initialize the StyleRule dictionary.
@@ -106,10 +112,15 @@ class StyleRule(
     def _sanitize_key(key):
         """Strip the key of colons and replace underscores with dashes.
 
+        Object names are returned unchanged.
+
         :param key: A string variable
 
         """
         key = str(key)
+        if "#" in key:
+            return key
+
         if (
             key and key[0] not in ["Q", "#", "[", " "] and
             key != inflection.camelize(key) and
@@ -190,7 +201,7 @@ class StyleRule(
 
         """
         curr_name = self.split_selector(selector)[0]
-        remaining = selector.split(curr_name, 1)[-1].replace("-", "_")
+        remaining = selector[len(curr_name):]
         rule = self.find_child_rule(curr_name)
         if rule is None:
             rule = self.create_child_rule(curr_name)
@@ -760,6 +771,6 @@ def rule_class(name):
         class_ = ChildClassRule
     elif name in QCLASSES or name.startswith("Q"):
         class_ = ClassRule
-    elif "=" in name:
+    elif name.startswith("[") or "=" in name:
         class_ = ObjectPropRule
     return class_
