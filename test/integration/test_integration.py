@@ -457,6 +457,36 @@ def test_style_list_descendant_selectors(css):
     )[1:]
 
 
+def test_delete_rule():
+    import qstylizer.parser
+
+    css = qstylizer.parser.parse(
+        "QWidget { color: red; } QWidget:hover { color: blue; }"
+        "QLabel { color: green; } QLabel::item { color: black; }"
+    )
+    del css.QWidget
+    del css.QLabel["item"]
+
+    assert css.toString() == "QLabel {\n    color: green;\n}\n"
+
+
+def test_pop_and_clear_rules():
+    import qstylizer.parser
+
+    css = qstylizer.parser.parse(
+        "QWidget { color: red; } QLabel { color: green; }"
+        "QFrame { color: blue; }"
+    )
+    css.pop("QWidget")
+    css.popitem()
+
+    assert css.toString() == "QLabel {\n    color: green;\n}\n"
+
+    css.clear()
+
+    assert css.toString() == ""
+
+
 @pytest.mark.parametrize(
     "selector, prop, val, expected",
     [
